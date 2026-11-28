@@ -102,6 +102,42 @@ public class RecetaServiceImpl implements RecetaService {
         return repository.findByEstado(estado);
     }
 
+    @Override
+    @Transactional
+    public void actualizarEstado(Long id, String estado) {
+
+        Receta receta = repository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Receta no encontrada"));
+
+        String actual = receta.getEstado();
+
+        if ("RESERVADA".equals(estado)) {
+            if ("RESERVADA".equals(actual)
+                    || "DISPENSADA".equals(actual)) {
+                return;
+            }
+            if (!"PENDIENTE_RESERVA".equals(actual)) {
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Estado de receta invalido");
+            }
+        } else if ("DISPENSADA".equals(estado)) {
+            if ("DISPENSADA".equals(actual)) {
+                return;
+            }
+            if (!"RESERVADA".equals(actual)) {
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "La receta no esta reservada");
+            }
+        } else {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Estado invalido");
+        }
+
+        receta.setEstado(estado);
+        repository.save(receta);
+    }
+
     private void validarReceta(Receta receta, boolean exigirDetalles) {
 
         if (receta == null) {

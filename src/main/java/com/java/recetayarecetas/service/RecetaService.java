@@ -18,4 +18,6 @@ public interface RecetaService {
     Optional<Receta> actualizar(Long id, Receta datos);
 
     List<Receta> buscarPorEstado(String estado);
+
+    void actualizarEstado(Long id, String estado);
 }
