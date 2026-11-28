@@ -1,4 +1,4 @@
-package com.java.recetayarecetas.messaging;
+package com.java.recetayarecetas.integration;
 
 import com.java.recetayarecetas.model.Receta;
 import software.amazon.awssdk.services.sqs.SqsClient;

@@ -4,7 +4,7 @@ package com.java.recetayarecetas.service;
 import com.java.recetayarecetas.model.Receta;
 import com.java.recetayarecetas.model.DetalleReceta;
 import com.java.recetayarecetas.repository.RecetaRepository;
-import com.java.recetayarecetas.messaging.ReservaSqsPublisher;
+import com.java.recetayarecetas.integration.ReservaSqsPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.stereotype.Service;

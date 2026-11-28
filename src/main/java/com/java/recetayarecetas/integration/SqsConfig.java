@@ -1,6 +1,5 @@
-package com.java.recetayarecetas.config;
+package com.java.recetayarecetas.integration;
 
-import com.java.recetayarecetas.messaging.ReservaSqsPublisher;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
