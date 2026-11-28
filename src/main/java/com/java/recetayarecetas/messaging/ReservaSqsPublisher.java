@@ -1,66 +1,65 @@
 package com.java.recetayarecetas.messaging;
 
-import com.java.recetayarecetas.repository.EventoReservaRepository;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
-
+import com.java.recetayarecetas.model.Receta;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
+import software.amazon.awssdk.core.exception.SdkException;
+import tools.jackson.databind.json.JsonMapper;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Map;
+import java.util.UUID;
 
 public class ReservaSqsPublisher {
 
-    private static final Logger log =
-        LoggerFactory.getLogger(ReservaSqsPublisher.class);
-
-    private final EventoReservaRepository repository;
     private final SqsClient sqsClient;
+    private final JsonMapper jsonMapper;
     private final String queueUrl;
 
     public ReservaSqsPublisher(
-        EventoReservaRepository repository,
         SqsClient sqsClient,
+        JsonMapper jsonMapper,
         String queueUrl
     ) {
-        this.repository = repository;
         this.sqsClient = sqsClient;
+        this.jsonMapper = jsonMapper;
         this.queueUrl = queueUrl;
     }
 
-    @Scheduled(
-        fixedDelayString = "${recetaya.sqs.retry-delay-ms:5000}"
-    )
-    public void publicarPendientes() {
+    public void publicar(Receta receta) {
 
-        for (var evento :
-             repository.findTop20ByPublicadoFalseOrderByCreadoEnAsc()) {
+        var medicamentos = receta.getDetalles()
+            .stream()
+            .map(detalle -> Map.of(
+                "medicamentoId", detalle.getMedicamentoId(),
+                "cantidad", detalle.getCantidad()
+            ))
+            .toList();
 
-            try {
-                sqsClient.sendMessage(
-                    SendMessageRequest.builder()
-                        .queueUrl(queueUrl)
-                        .messageBody(evento.getMensaje())
-                        .build()
-                );
+        Map<String, Object> evento = Map.of(
+            "eventoId", UUID.randomUUID().toString(),
+            "recetaId", receta.getId(),
+            "sucursalId", receta.getSucursalId(),
+            "medicamentos", medicamentos
+        );
 
-                evento.marcarPublicado();
-                repository.save(evento);
+        String mensaje = jsonMapper.writeValueAsString(evento);
 
-                log.info(
-                    "Solicitud publicada. Receta: {}, evento: {}",
-                    evento.getRecetaId(),
-                    evento.getId()
-                );
-
-            } catch (RuntimeException e) {
-
-                log.warn(
-                    "Publicacion pendiente. Receta: {}, causa: {}",
-                    evento.getRecetaId(),
-                    e.getClass().getSimpleName()
-                );
-            }
+        try {
+            sqsClient.sendMessage(
+                SendMessageRequest.builder()
+                    .queueUrl(queueUrl)
+                    .messageBody(mensaje)
+                    .build()
+            );
+        } catch (SdkException e) {
+            throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "No se pudo enviar la solicitud de reserva",
+                e
+            );
         }
     }
 }

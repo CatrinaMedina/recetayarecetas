@@ -4,6 +4,8 @@ package com.java.recetayarecetas.service;
 import com.java.recetayarecetas.model.Receta;
 import com.java.recetayarecetas.model.DetalleReceta;
 import com.java.recetayarecetas.repository.RecetaRepository;
+import com.java.recetayarecetas.messaging.ReservaSqsPublisher;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
@@ -17,12 +19,15 @@ import java.util.Optional;
 public class RecetaServiceImpl implements RecetaService {
 
     private final RecetaRepository repository;
+    private final Optional<ReservaSqsPublisher> publisher;
 
-    public RecetaServiceImpl(RecetaRepository repository) {
+    public RecetaServiceImpl(RecetaRepository repository, Optional<ReservaSqsPublisher> publisher) {
         this.repository = repository;
+        this.publisher = publisher;
     }
 
     @Override
+    @Transactional
     public Receta guardar(Receta receta) {
 
         validarReceta(receta, true);
@@ -35,7 +40,9 @@ public class RecetaServiceImpl implements RecetaService {
             detalle.setReceta(receta);
         }
 
-        return repository.save(receta);
+        Receta guardada = repository.save(receta);
+        publisher.ifPresent(sqs -> sqs.publicar(guardada));
+        return guardada;
     }
 
     @Override
