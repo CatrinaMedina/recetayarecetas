@@ -35,7 +35,7 @@ Variables utilizadas por la aplicación:
 - AWS_REGION
 - SQS_QUEUE_URL
 
-La publicación SQS permanece desactivada en las pruebas locales actuales. Su configuración en AWS está pendiente.
+La publicación SQS permanece desactivada en las pruebas locales actuales. La configuración en AWS fue implementada y probada.
 
 ## Configuración
 
@@ -49,3 +49,10 @@ La publicación SQS permanece desactivada en las pruebas locales actuales. Su co
 bash mvnw clean package
 docker build -t recetaya-recetas:ev3 .
 ```
+
+Verificacion AWS
+Se comprobo la publicacion real de eventos en Amazon SQS y la
+actualizacion de una receta mediante AWS Lambda.
+
+Estados observados:
+PENDIENTE_RESERVA -> RESERVADA -> DISPENSADA.
